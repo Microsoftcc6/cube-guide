@@ -1,0 +1,65 @@
+package com.bxk.cubeguide.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.input.pointer.pointerInput
+import com.bxk.cubeguide.core.*
+
+// URFDLB: white, red, green, yellow, orange, blue
+private val Paint = mapOf(
+    'U' to Color.White, 'R' to Color(0xFFC8102E), 'F' to Color(0xFF009B48),
+    'D' to Color(0xFFFFD500), 'L' to Color(0xFFFF5800), 'B' to Color(0xFF2F6FED)
+)
+
+/** Draws the three slabs along the turning axis, farthest first. */
+@Composable
+fun CubeView(facelets: String, move: Move?, progress: () -> Float, modifier: Modifier) {
+    var yaw by remember { mutableStateOf(-0.6f) }
+    var pitch by remember { mutableStateOf(0.5f) }
+    val path = remember { Path() }
+    Canvas(modifier.pointerInput(Unit) {
+        detectDragGestures { change, drag ->
+            change.consume()
+            yaw += drag.x * 0.008f
+            pitch = (pitch + drag.y * 0.008f).coerceIn(-1.5f, 1.5f)
+        }
+    }) {
+        val scale = size.minDimension / 5.6f
+        fun view(v: Vec) = v.rotate(NORMALS[0], yaw).rotate(NORMALS[1], pitch)
+        val axis = NORMALS[move?.base?.axis ?: 0]
+        val order = if (view(axis).z >= 0) listOf(-1, 0, 1) else listOf(1, 0, -1)
+        for (layer in order) {
+            val angle = if (move != null && layer in move.base.layers) move.angle * progress() else 0f
+            fun place(v: Vec) = view(v.rotate(axis, angle))
+            for (x in -1..1) for (y in -1..1) for (z in -1..1) {
+                val cubie = Vec(x.toFloat(), y.toFloat(), z.toFloat())
+                if (cubie.dot(axis).toInt() != layer) continue
+                for (n in NORMALS) {
+                    val next = cubie + n
+                    val outside = maxOf(kotlin.math.abs(next.x), kotlin.math.abs(next.y), kotlin.math.abs(next.z)) > 1f
+                    val cut = next.dot(axis).toInt() != layer
+                    if (!(outside || cut) || place(n).z <= 0f) continue
+                    val a = if (n.x != 0f) NORMALS[0] else NORMALS[1]
+                    val b = n.cross(a)
+                    fun quad(half: Float, color: Color) {
+                        path.reset()
+                        listOf(1 to 1, -1 to 1, -1 to -1, 1 to -1).forEachIndexed { i, (s, t) ->
+                            val q = place(cubie + n * 0.5f + a * (s * half) + b * (t * half))
+                            val o = center + Offset(q.x * scale, -q.y * scale)
+                            if (i == 0) path.moveTo(o.x, o.y) else path.lineTo(o.x, o.y)
+                        }
+                        path.close()
+                        drawPath(path, color)
+                    }
+                    quad(0.5f, Color.Black)
+                    if (outside) stickerIndex(cubie, n)?.let { quad(0.44f, Paint.getValue(facelets[it])) }
+                }
+            }
+        }
+    }
+}

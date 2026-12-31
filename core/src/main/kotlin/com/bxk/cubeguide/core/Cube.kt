@@ -1,5 +1,7 @@
 package com.bxk.cubeguide.core
 
+import kotlin.math.roundToInt
+
 private data class V(val x: Int, val y: Int, val z: Int) {
     fun dot(o: V) = x * o.x + y * o.y + z * o.z
     /** Quarter turn, clockwise when looking from the side n points to. */
@@ -35,7 +37,7 @@ private val stickers: List<Pair<V, V>> = listOf(U, R, F, D, L, B).flatMap { n ->
 
 private val index = stickers.withIndex().associate { it.value to it.index }
 
-enum class Base(val symbol: String, axis: Int, layers: IntRange) {
+enum class Base(val symbol: String, val axis: Int, val layers: IntRange) {
     U_("U", 0, 1..1), R_("R", 1, 1..1), F_("F", 2, 1..1),
     D_("D", 3, 1..1), L_("L", 4, 1..1), B_("B", 5, 1..1),
     UW("u", 0, 0..1), RW("r", 1, 0..1), FW("f", 2, 0..1),
@@ -99,3 +101,11 @@ data class Cube(val facelets: String = SOLVED) {
         const val SOLVED = "UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB"
     }
 }
+
+/** Sticker i as (position, facing), and the reverse lookup. */
+fun stickerAt(i: Int): Pair<Vec, Vec> = stickers[i].let { (p, n) ->
+    Vec(p.x.toFloat(), p.y.toFloat(), p.z.toFloat()) to Vec(n.x.toFloat(), n.y.toFloat(), n.z.toFloat())
+}
+
+fun stickerIndex(p: Vec, n: Vec): Int? =
+    index[V(p.x.roundToInt(), p.y.roundToInt(), p.z.roundToInt()) to V(n.x.roundToInt(), n.y.roundToInt(), n.z.roundToInt())]

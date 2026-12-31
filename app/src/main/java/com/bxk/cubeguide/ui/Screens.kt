@@ -39,7 +39,7 @@ fun HomeScreen(open: (String) -> Unit) = LazyColumn(
                 Spacer(Modifier.width(16.dp))
                 Column {
                     Text(s.title, style = MaterialTheme.typography.titleMedium)
-                    Text("Coming in Phase ${s.phase}", style = MaterialTheme.typography.bodySmall)
+                    Text(if (s.ready) "Ready" else "Coming in Phase ${s.phase}", style = MaterialTheme.typography.bodySmall)
                 }
             }
         }

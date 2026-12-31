@@ -1,5 +1,6 @@
 # Status
-Phase 1: built by GitHub Actions and running on the phone.
-Phase 2 (cube engine, moves, parser, undo/redo, solved check): written, awaiting build.
-Not yet: cube on screen (Phase 3), state validation, scramble, colour entry (Phase 4).
-Next: Phase 3, after approval.
+Phase 1: running on the phone.
+Phase 2: cube engine; build result not recorded.
+Phase 3 (3D cube, drag to rotate, animated button turns, undo/redo/reset): written, awaiting build.
+Turning faces by swiping on the cube is not implemented.
+Next: Phase 4, after approval.

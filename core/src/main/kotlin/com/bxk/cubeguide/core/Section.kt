@@ -12,5 +12,7 @@ enum class Section(val title: String, val phase: Int) {
     BLINDFOLD("Blindfold Solving", 8),
     SPEED("Speedcubing", 10),
     PRACTICE("Practice and Timer", 10),
-    PROGRESS("Progress", 10)
+    PROGRESS("Progress", 10);
+
+    val ready get() = this == CUBE
 }
