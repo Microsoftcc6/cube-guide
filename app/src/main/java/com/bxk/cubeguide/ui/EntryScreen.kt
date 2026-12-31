@@ -2,6 +2,8 @@ package com.bxk.cubeguide.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -38,7 +40,7 @@ fun EntryScreen(cancel: () -> Unit, use: (String, Method) -> Unit) {
             }
         }
         Text("Solving method (Roux, ZZ, Petrus and others are not available yet)")
-        Row {
+        Row(Modifier.horizontalScroll(rememberScrollState())) {
             Method.values().forEach { m ->
                 FilterChip(selected = method == m, onClick = { method = m }, label = { Text(m.title) }, modifier = Modifier.padding(end = 6.dp))
             }

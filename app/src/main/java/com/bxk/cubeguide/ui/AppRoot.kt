@@ -5,7 +5,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.graphics.Color
-import com.bxk.cubeguide.core.Section
+import com.bxk.cubeguide.core.*
 
 private val Colors = darkColorScheme(
     primary = Color(0xFFFFD500), background = Color(0xFF15171C),
@@ -21,7 +21,10 @@ fun AppRoot() = MaterialTheme(colorScheme = Colors) {
             "home" -> HomeScreen { route = it }
             "about" -> InfoScreen("About", "Rubik's Cube Guide\nCreated by BxK") { route = "home" }
             Section.CUBE.name, Section.SOLVE.name -> CubeScreen { route = "home" }
-            Section.BEGINNER.name, Section.LEARN.name -> LessonList { route = "home" }
+            Section.BEGINNER.name, Section.LEARN.name -> LessonList("Beginner's Guide", beginnerLessons) { route = "home" }
+            Section.BEGINNER_F2L.name -> LessonList("Beginner F2L", beginnerF2l) { route = "home" }
+            Section.ADVANCED_F2L.name -> LessonList("Advanced F2L", advancedF2l) { route = "home" }
+            Section.HAND.name -> HandScreen { route = "home" }
             else -> Section.valueOf(route).let {
                 InfoScreen(it.title, "Not available yet. Planned for Phase ${it.phase}.") { route = "home" }
             }

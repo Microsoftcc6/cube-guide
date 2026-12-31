@@ -17,12 +17,12 @@ import com.bxk.cubeguide.core.*
 import kotlinx.coroutines.launch
 
 @Composable
-fun LessonList(back: () -> Unit) {
+fun LessonList(title: String, lessons: List<Lesson>, back: () -> Unit) {
     val prefs = LocalContext.current.getSharedPreferences("progress", Context.MODE_PRIVATE)
     var open by rememberSaveable { mutableStateOf(-1) }
-    var done by remember { mutableStateOf(beginnerLessons.filter { prefs.getBoolean(it.id, false) }.map { it.id }.toSet()) }
+    var done by remember { mutableStateOf(lessons.filter { prefs.getBoolean(it.id, false) }.map { it.id }.toSet()) }
     if (open >= 0) {
-        val lesson = beginnerLessons[open]
+        val lesson = lessons[open]
         BackHandler { open = -1 }
         key(open) {
             LessonView(lesson, lesson.id in done, { open = -1 }) {
@@ -34,8 +34,8 @@ fun LessonList(back: () -> Unit) {
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         TextButton(onClick = back) { Text("Back") }
-        Text("Beginner's Guide", style = MaterialTheme.typography.headlineMedium)
-        beginnerLessons.forEachIndexed { i, l ->
+        Text(title, style = MaterialTheme.typography.headlineMedium)
+        lessons.forEachIndexed { i, l ->
             Card(onClick = { open = i }, modifier = Modifier.fillMaxWidth()) {
                 Text("${i + 1}. ${l.title}" + if (l.id in done) "  ✓" else "", Modifier.padding(16.dp))
             }
@@ -61,7 +61,7 @@ private fun LessonView(lesson: Lesson, done: Boolean, back: () -> Unit, complete
         scope.launch {
             progress.snapTo(0f)
             move = m
-            progress.animateTo(1f, tween(300))
+            progress.animateTo(1f, tween(1200))
             cube = cube.apply(m)
             move = null
             busy = false

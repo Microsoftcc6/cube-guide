@@ -1,3 +1,2 @@
 # Status
-Method picker in color entry: Beginner, CFOP 2-look, Fastest. Roux, ZZ, Petrus, others: not available.
-Phase 6 not started. Awaiting build.
+Hand Control section added (camera preview, gestures, challenge). Awaiting build.

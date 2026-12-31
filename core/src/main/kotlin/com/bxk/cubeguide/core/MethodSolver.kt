@@ -1,6 +1,6 @@
 package com.bxk.cubeguide.core
 
-enum class Method(val title: String) { BEGINNER("Beginner"), CFOP("CFOP 2-look"), FAST("Fastest") }
+enum class Method(val title: String) { BEGINNER("Beginner"), LBL("My LBL"), CFOP("CFOP 2-look"), FAST("Fastest") }
 
 class SolveMove(val move: Move, val stage: String)
 
@@ -25,6 +25,11 @@ object MethodSolver {
     private val cross = top + Macro("F R U R' U' F'")
     private val sune = top + Macro("R U R' U R U2 R'")
     private val permute = top + Macro("R' F R' B2 R F' R' B2 R2") + Macro("R U' R U R U R U' R' U' R2")
+
+    private val place = top + Macro("U R U' L' U R' U' L")
+    private val flip = Macro("x2")
+    private val trigger = Macro("R U R' U' R U R' U'")
+    private val bottom = Macro("D")
 
     /** Shortest macro sequence reaching the goal. */
     private fun search(start: String, macros: List<Macro>, goal: (String) -> Boolean): List<Macro>? {
@@ -51,7 +56,7 @@ object MethodSolver {
         val result = upright.map { SolveMove(it, "Turn upright") }.toMutableList()
         val keep = mutableListOf<Set<Char>>()
 
-        fun stage(name: String, macros: List<Macro>, extra: List<Int> = emptyList(), full: Boolean = false): Boolean {
+        fun stage(name: String, macros: List<Macro>, extra: List<Int> = emptyList(), full: Boolean = false, also: (String) -> Boolean = { true }): Boolean {
             val slots = Validator.pieces.filter { p -> p.map { Cube.SOLVED[it] }.toSet() in keep }.flatten()
             // Hide pieces this stage does not care about, which keeps the search small.
             val shown = state.toCharArray()
@@ -60,7 +65,7 @@ object MethodSolver {
             }
             val start = String(shown)
             val path = search(start, macros) { s ->
-                slots.all { s[it] == Cube.SOLVED[it] } && extra.all { s[it] == 'U' }
+                slots.all { s[it] == Cube.SOLVED[it] } && extra.all { s[it] == 'U' } && also(s)
             } ?: return false
             for (macro in path) {
                 state = macro.on(state)
@@ -75,7 +80,7 @@ object MethodSolver {
         }
         val corners = listOf("DFR", "DRB", "DBL", "DLF").map { it.toSet() }
         val edges = listOf("FR", "BR", "BL", "FL").map { it.toSet() }
-        if (method == Method.BEGINNER) {
+        if (method != Method.CFOP) {
             for (c in corners) { keep += c; if (!stage("White corners", triggers)) return null }
             for (e in edges) { keep += e; if (!stage("Middle edges", inserts)) return null }
         } else {
@@ -84,10 +89,32 @@ object MethodSolver {
         val yellowEdges = listOf(1, 3, 5, 7)
         val yellow = yellowEdges + listOf(0, 2, 6, 8)
         if (!stage("Yellow cross", cross, yellowEdges, true)) return null
-        if (!stage("Orient corners", sune, yellow, true)) return null
-        keep.clear()
-        keep += Validator.pieces.map { p -> p.map { Cube.SOLVED[it] }.toSet() }
-        if (!stage("Permute last layer", permute, yellow, true)) return null
+        if (method == Method.LBL) {
+            fun perform(macro: Macro, name: String) {
+                state = macro.on(state)
+                result += macro.moves.map { SolveMove(it, name) }
+            }
+            keep += listOf("UF", "UR", "UB", "UL").map { it.toSet() }
+            if (!stage("Match top edges", sune, yellowEdges, true)) return null
+            val corner = Validator.pieces.filter { p -> p.size == 3 && p.any { it < 9 } }
+            val placed = stage("Place corners", place, yellowEdges, true) { s ->
+                corner.all { p -> p.map { s[it] }.toSet() == p.map { Cube.SOLVED[it] }.toSet() }
+            }
+            if (!placed) return null
+            perform(flip, "Turn yellow to the bottom")
+            repeat(4) {
+                var tries = 0
+                // Sticker 29 is the bottom face of the front-right corner.
+                while (state[29] != 'U' && tries++ < 2) perform(trigger, "Twist corner: R U R' U'")
+                perform(bottom, "Bring the next corner")
+            }
+            perform(flip, "Turn white back to the bottom")
+        } else {
+            if (!stage("Orient corners", sune, yellow, true)) return null
+            keep.clear()
+            keep += Validator.pieces.map { p -> p.map { Cube.SOLVED[it] }.toSet() }
+            if (!stage("Permute last layer", permute, yellow, true)) return null
+        }
 
         // Merge neighbouring turns of the same face.
         val merged = mutableListOf<SolveMove>()

@@ -20,7 +20,8 @@ internal val Paint = mapOf(
 
 /** Draws the three slabs along the turning axis, farthest first. */
 @Composable
-fun CubeView(facelets: String, move: Move?, progress: () -> Float, modifier: Modifier, highlight: Base? = null, tap: ((Int) -> Unit)? = null) {
+fun CubeView(facelets: String, move: Move?, progress: () -> Float, modifier: Modifier, highlight: Base? = null, swipe: ((Move) -> Unit)? = null, tap: ((Int) -> Unit)? = null) {
+    val onSwipe by rememberUpdatedState(swipe)
     val onTap by rememberUpdatedState(tap)
     val hits = remember { mutableListOf<Pair<Int, List<Offset>>>() }
     var yaw by remember { mutableStateOf(-0.6f) }
@@ -28,20 +29,33 @@ fun CubeView(facelets: String, move: Move?, progress: () -> Float, modifier: Mod
     val path = remember { Path() }
     Canvas(modifier.pointerInput(Unit) {
         detectTapGestures { at ->
-            hits.lastOrNull { (_, q) ->
-                val sides = (0..3).map { i ->
-                    val a = q[i]
-                    val b = q[(i + 1) % 4]
-                    (b.x - a.x) * (at.y - a.y) - (b.y - a.y) * (at.x - a.x)
-                }
-                sides.all { it >= 0 } || sides.all { it <= 0 }
-            }?.let { onTap?.invoke(it.first) }
+            hits.lastOrNull { inside(it.second, at) }?.let { onTap?.invoke(it.first) }
         }
     }.pointerInput(Unit) {
-        detectDragGestures { change, drag ->
+        var sticker: Int? = null
+        var total = Offset.Zero
+        detectDragGestures(onDragStart = { at ->
+            total = Offset.Zero
+            sticker = if (onSwipe == null) null else hits.lastOrNull { inside(it.second, at) }?.first
+        }) { change, drag ->
             change.consume()
-            yaw += drag.x * 0.008f
-            pitch = (pitch + drag.y * 0.008f).coerceIn(-1.5f, 1.5f)
+            val start = sticker
+            if (start != null) {
+                total += drag
+                if (total.getDistance() > 40f) {
+                    val n = stickerAt(start).second
+                    val t = NORMALS.filter { it.dot(n) == 0f }.maxByOrNull {
+                        val q = it.rotate(NORMALS[0], yaw).rotate(NORMALS[1], pitch)
+                        (q.x * total.x - q.y * total.y) / (kotlin.math.hypot(q.x, q.y) + 0.001f)
+                    }!!
+                    onSwipe?.invoke(swipeMove(start, t))
+                    sticker = null
+                    total = Offset(-100000f, 0f)
+                }
+            } else if (total.x > -1000f) {
+                yaw += drag.x * 0.008f
+                pitch = (pitch + drag.y * 0.008f).coerceIn(-1.5f, 1.5f)
+            }
         }
     }) {
         hits.clear()
@@ -83,4 +97,13 @@ fun CubeView(facelets: String, move: Move?, progress: () -> Float, modifier: Mod
             }
         }
     }
+}
+
+private fun inside(q: List<Offset>, at: Offset): Boolean {
+    val sides = (0..3).map { i ->
+        val a = q[i]
+        val b = q[(i + 1) % 4]
+        (b.x - a.x) * (at.y - a.y) - (b.y - a.y) * (at.x - a.x)
+    }
+    return sides.all { it >= 0 } || sides.all { it <= 0 }
 }
