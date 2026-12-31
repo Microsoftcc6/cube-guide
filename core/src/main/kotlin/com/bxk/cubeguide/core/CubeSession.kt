@@ -23,6 +23,11 @@ class CubeSession {
         cube = cube.apply(it)
     }
 
+    fun load(state: Cube) {
+        reset()
+        cube = state
+    }
+
     fun reset() {
         cube = Cube()
         done.clear()

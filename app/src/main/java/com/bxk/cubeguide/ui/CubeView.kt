@@ -11,7 +11,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import com.bxk.cubeguide.core.*
 
 // URFDLB: white, red, green, yellow, orange, blue
-private val Paint = mapOf(
+internal val Paint = mapOf(
     'U' to Color.White, 'R' to Color(0xFFC8102E), 'F' to Color(0xFF009B48),
     'D' to Color(0xFFFFD500), 'L' to Color(0xFFFF5800), 'B' to Color(0xFF2F6FED)
 )
