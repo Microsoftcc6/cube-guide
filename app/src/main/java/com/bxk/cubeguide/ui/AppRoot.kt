@@ -21,6 +21,7 @@ fun AppRoot() = MaterialTheme(colorScheme = Colors) {
             "home" -> HomeScreen { route = it }
             "about" -> InfoScreen("About", "Rubik's Cube Guide\nCreated by BxK") { route = "home" }
             Section.CUBE.name, Section.SOLVE.name -> CubeScreen { route = "home" }
+            Section.BEGINNER.name, Section.LEARN.name -> LessonList { route = "home" }
             else -> Section.valueOf(route).let {
                 InfoScreen(it.title, "Not available yet. Planned for Phase ${it.phase}.") { route = "home" }
             }

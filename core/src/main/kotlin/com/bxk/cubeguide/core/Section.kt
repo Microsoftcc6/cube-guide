@@ -14,5 +14,5 @@ enum class Section(val title: String, val phase: Int) {
     PRACTICE("Practice and Timer", 10),
     PROGRESS("Progress", 10);
 
-    val ready get() = this == CUBE || this == SOLVE
+    val ready get() = this == CUBE || this == SOLVE || this == BEGINNER || this == LEARN
 }

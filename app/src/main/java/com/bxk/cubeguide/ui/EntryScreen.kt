@@ -11,7 +11,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.bxk.cubeguide.core.Validator
 
-private val Names = listOf("White", "Red", "Green", "Yellow", "Orange", "Blue")
+private val Names = listOf("Yellow", "Orange", "Green", "White", "Red", "Blue")
 
 @Composable
 fun EntryScreen(cancel: () -> Unit, use: (String) -> Unit) {
@@ -21,7 +21,7 @@ fun EntryScreen(cancel: () -> Unit, use: (String) -> Unit) {
 
     Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         TextButton(onClick = cancel) { Text("Back") }
-        Text("Pick a color, then tap stickers. Drag to turn the cube. White center on top, green in front.")
+        Text("Pick a color, then tap stickers. Drag to turn the cube. White center on the bottom, yellow on top, green in front.")
         CubeView(stickers, null, { 0f }, Modifier.fillMaxWidth().weight(1f)) { i ->
             if (i % 9 != 4) {
                 stickers = stickers.substring(0, i) + color + stickers.substring(i + 1)

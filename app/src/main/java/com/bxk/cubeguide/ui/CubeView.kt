@@ -8,18 +8,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import com.bxk.cubeguide.core.*
 
-// URFDLB: white, red, green, yellow, orange, blue
+// URFDLB: yellow top, orange right, green front, white bottom, red left, blue back
 internal val Paint = mapOf(
-    'U' to Color.White, 'R' to Color(0xFFC8102E), 'F' to Color(0xFF009B48),
-    'D' to Color(0xFFFFD500), 'L' to Color(0xFFFF5800), 'B' to Color(0xFF2F6FED)
+    'U' to Color(0xFFFFD500), 'R' to Color(0xFFFF5800), 'F' to Color(0xFF009B48),
+    'D' to Color.White, 'L' to Color(0xFFC8102E), 'B' to Color(0xFF2F6FED)
 )
 
 /** Draws the three slabs along the turning axis, farthest first. */
 @Composable
-fun CubeView(facelets: String, move: Move?, progress: () -> Float, modifier: Modifier, tap: ((Int) -> Unit)? = null) {
+fun CubeView(facelets: String, move: Move?, progress: () -> Float, modifier: Modifier, highlight: Base? = null, tap: ((Int) -> Unit)? = null) {
     val onTap by rememberUpdatedState(tap)
     val hits = remember { mutableListOf<Pair<Int, List<Offset>>>() }
     var yaw by remember { mutableStateOf(-0.6f) }
@@ -75,7 +76,9 @@ fun CubeView(facelets: String, move: Move?, progress: () -> Float, modifier: Mod
                         if (sticker >= 0) hits.add(sticker to corners)
                     }
                     quad(0.5f, Color.Black)
-                    if (outside) stickerIndex(cubie, n)?.let { quad(0.44f, Paint[facelets[it]] ?: Color.DarkGray, it) }
+                    if (outside) stickerIndex(cubie, n)?.let { quad(0.44f, (Paint[facelets[it]] ?: Color.DarkGray).let { c ->
+                        if (highlight == null || cubie.dot(NORMALS[highlight.axis]).toInt() in highlight.layers) c else lerp(c, Color.Black, 0.6f)
+                    }, it) }
                 }
             }
         }
