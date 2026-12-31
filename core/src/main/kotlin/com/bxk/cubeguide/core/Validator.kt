@@ -12,6 +12,21 @@ object Validator {
             } else s
         }
 
+    internal val edgeOrder: List<Int> = pieces.filter { it.size == 2 }
+        .let { e -> e.indices.sortedBy { i -> if (e[i].none { it / 9 == 0 || it / 9 == 3 }) 1 else 0 } }
+
+    /** Piece and orientation in each slot of a valid cube. */
+    internal fun decode(f: String, size: Int): Pair<IntArray, IntArray> {
+        val slots = pieces.filter { it.size == size }
+        val home = slots.map { s -> s.map { Cube.SOLVED[it] } }
+        val found = slots.map { slot ->
+            val seen = slot.map { f[it] }
+            home.indices.flatMap { p -> (0 until size).map { p to it } }
+                .first { (p, r) -> List(size) { home[p][(it + r) % size] } == seen }
+        }
+        return found.map { it.first }.toIntArray() to found.map { it.second }.toIntArray()
+    }
+
     /** Returns null when valid, otherwise what is wrong. */
     fun problem(f: String): String? {
         if (f.length != 54 || f.any { it !in "URFDLB" }) return "Fill in every sticker."

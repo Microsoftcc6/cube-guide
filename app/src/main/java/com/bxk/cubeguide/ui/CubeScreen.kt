@@ -10,7 +10,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.bxk.cubeguide.core.*
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 // Kept while the app process lives.
 private val session = CubeSession()
@@ -42,6 +44,10 @@ fun CubeScreen(back: () -> Unit) {
     var scramble by remember { mutableStateOf("") }
     var entering by rememberSaveable { mutableStateOf(false) }
 
+    var plan by remember { mutableStateOf(listOf<Move>()) }
+    var expected by remember { mutableStateOf<Cube?>(null) }
+    var note by remember { mutableStateOf("") }
+
     if (entering) {
         BackHandler { entering = false }
         EntryScreen({ entering = false }) {
@@ -70,6 +76,31 @@ fun CubeScreen(back: () -> Unit) {
             if (shown.isSolved) Text("Solved", Modifier.padding(12.dp))
         }
         if (scramble.isNotEmpty()) Text("Scramble: $scramble")
+        Button(onClick = {
+            val start = shown
+            note = "Solving… the first time can take a while."
+            scope.launch {
+                val found = withContext(Dispatchers.Default) { Solver.solve(start) }
+                if (shown == start) {
+                    plan = found ?: emptyList()
+                    expected = start
+                    note = if (found == null) "No solution for this cube." else ""
+                } else note = ""
+            }
+        }, enabled = !busy && !note.startsWith("Solving")) { Text("Solve") }
+        if (note.isNotEmpty()) Text(note)
+        if (plan.isNotEmpty() && expected == shown) {
+            Text("Solution: " + plan.joinToString(" "))
+            Button(onClick = {
+                run {
+                    val next = plan.first()
+                    session.perform(next)
+                    plan = plan.drop(1)
+                    expected = session.cube
+                    next
+                }
+            }, enabled = !busy) { Text("Next move: ${plan.first()}") }
+        }
         CubeView(shown.facelets, move, { progress.value }, Modifier.fillMaxWidth().weight(1f))
         Keys(listOf("Clockwise", "Counter", "Double")) { i -> turns = listOf(1, 3, 2)[i] }
         Text("Selected: " + listOf("clockwise", "double", "counterclockwise")[turns - 1])

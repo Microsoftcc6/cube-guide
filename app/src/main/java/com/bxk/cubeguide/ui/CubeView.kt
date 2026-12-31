@@ -2,6 +2,7 @@ package com.bxk.cubeguide.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -18,17 +19,31 @@ internal val Paint = mapOf(
 
 /** Draws the three slabs along the turning axis, farthest first. */
 @Composable
-fun CubeView(facelets: String, move: Move?, progress: () -> Float, modifier: Modifier) {
+fun CubeView(facelets: String, move: Move?, progress: () -> Float, modifier: Modifier, tap: ((Int) -> Unit)? = null) {
+    val onTap by rememberUpdatedState(tap)
+    val hits = remember { mutableListOf<Pair<Int, List<Offset>>>() }
     var yaw by remember { mutableStateOf(-0.6f) }
     var pitch by remember { mutableStateOf(0.5f) }
     val path = remember { Path() }
     Canvas(modifier.pointerInput(Unit) {
+        detectTapGestures { at ->
+            hits.lastOrNull { (_, q) ->
+                val sides = (0..3).map { i ->
+                    val a = q[i]
+                    val b = q[(i + 1) % 4]
+                    (b.x - a.x) * (at.y - a.y) - (b.y - a.y) * (at.x - a.x)
+                }
+                sides.all { it >= 0 } || sides.all { it <= 0 }
+            }?.let { onTap?.invoke(it.first) }
+        }
+    }.pointerInput(Unit) {
         detectDragGestures { change, drag ->
             change.consume()
             yaw += drag.x * 0.008f
             pitch = (pitch + drag.y * 0.008f).coerceIn(-1.5f, 1.5f)
         }
     }) {
+        hits.clear()
         val scale = size.minDimension / 5.6f
         fun view(v: Vec) = v.rotate(NORMALS[0], yaw).rotate(NORMALS[1], pitch)
         val axis = NORMALS[move?.base?.axis ?: 0]
@@ -46,18 +61,21 @@ fun CubeView(facelets: String, move: Move?, progress: () -> Float, modifier: Mod
                     if (!(outside || cut) || place(n).z <= 0f) continue
                     val a = if (n.x != 0f) NORMALS[0] else NORMALS[1]
                     val b = n.cross(a)
-                    fun quad(half: Float, color: Color) {
+                    fun quad(half: Float, color: Color, sticker: Int = -1) {
+                        val corners = mutableListOf<Offset>()
                         path.reset()
                         listOf(1 to 1, -1 to 1, -1 to -1, 1 to -1).forEachIndexed { i, (s, t) ->
                             val q = place(cubie + n * 0.5f + a * (s * half) + b * (t * half))
                             val o = center + Offset(q.x * scale, -q.y * scale)
+                            corners.add(o)
                             if (i == 0) path.moveTo(o.x, o.y) else path.lineTo(o.x, o.y)
                         }
                         path.close()
                         drawPath(path, color)
+                        if (sticker >= 0) hits.add(sticker to corners)
                     }
                     quad(0.5f, Color.Black)
-                    if (outside) stickerIndex(cubie, n)?.let { quad(0.44f, Paint.getValue(facelets[it])) }
+                    if (outside) stickerIndex(cubie, n)?.let { quad(0.44f, Paint[facelets[it]] ?: Color.DarkGray, it) }
                 }
             }
         }
