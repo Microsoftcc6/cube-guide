@@ -9,12 +9,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.bxk.cubeguide.core.Method
 import com.bxk.cubeguide.core.Validator
 
 private val Names = listOf("Yellow", "Orange", "Green", "White", "Red", "Blue")
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun EntryScreen(cancel: () -> Unit, use: (String) -> Unit) {
+fun EntryScreen(cancel: () -> Unit, use: (String, Method) -> Unit) {
+    var method by rememberSaveable { mutableStateOf(Method.BEGINNER) }
     var stickers by rememberSaveable { mutableStateOf("URFDLB".map { "????$it????" }.joinToString("")) }
     var color by rememberSaveable { mutableStateOf('F') }
     var message by rememberSaveable { mutableStateOf("") }
@@ -34,9 +37,15 @@ fun EntryScreen(cancel: () -> Unit, use: (String) -> Unit) {
                 Box(Modifier.weight(1f).height(48.dp).padding(3.dp).background(Paint.getValue(c)).clickable { color = c })
             }
         }
+        Text("Solving method (Roux, ZZ, Petrus and others are not available yet)")
+        Row {
+            Method.values().forEach { m ->
+                FilterChip(selected = method == m, onClick = { method = m }, label = { Text(m.title) }, modifier = Modifier.padding(end = 6.dp))
+            }
+        }
         Button(onClick = {
             val problem = Validator.problem(stickers)
-            if (problem == null) use(stickers) else message = problem
+            if (problem == null) use(stickers, method) else message = problem
         }, Modifier.fillMaxWidth()) { Text("Check and use this cube") }
         Text(message, color = MaterialTheme.colorScheme.error)
     }

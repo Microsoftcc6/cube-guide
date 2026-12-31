@@ -44,14 +44,18 @@ fun CubeScreen(back: () -> Unit) {
     var scramble by remember { mutableStateOf("") }
     var entering by rememberSaveable { mutableStateOf(false) }
 
-    var plan by remember { mutableStateOf(listOf<Move>()) }
+    var plan by remember { mutableStateOf(listOf<SolveMove>()) }
     var expected by remember { mutableStateOf<Cube?>(null) }
     var note by remember { mutableStateOf("") }
 
+    var method by rememberSaveable { mutableStateOf(Method.BEGINNER) }
+
     if (entering) {
         BackHandler { entering = false }
-        EntryScreen({ entering = false }) {
-            session.load(Cube(it))
+        EntryScreen({ entering = false }) { painted, chosen ->
+            method = chosen
+            plan = emptyList()
+            session.load(Cube(painted))
             shown = session.cube
             scramble = ""
             entering = false
@@ -80,26 +84,26 @@ fun CubeScreen(back: () -> Unit) {
             val start = shown
             note = "Solving… the first time can take a while."
             scope.launch {
-                val found = withContext(Dispatchers.Default) { Solver.solve(start) }
+                val found = withContext(Dispatchers.Default) { MethodSolver.solve(start, method) }
                 if (shown == start) {
                     plan = found ?: emptyList()
                     expected = start
                     note = if (found == null) "No solution for this cube." else ""
                 } else note = ""
             }
-        }, enabled = !busy && !note.startsWith("Solving")) { Text("Solve") }
+        }, enabled = !busy && !note.startsWith("Solving")) { Text("Solve: ${method.title}") }
         if (note.isNotEmpty()) Text(note)
         if (plan.isNotEmpty() && expected == shown) {
-            Text("Solution: " + plan.joinToString(" "))
+            Text("${plan.first().stage} (${plan.size} moves left): " + plan.take(10).joinToString(" ") { it.move.toString() })
             Button(onClick = {
                 run {
-                    val next = plan.first()
+                    val next = plan.first().move
                     session.perform(next)
                     plan = plan.drop(1)
                     expected = session.cube
                     next
                 }
-            }, enabled = !busy) { Text("Next move: ${plan.first()}") }
+            }, enabled = !busy) { Text("Next move: ${plan.first().move}") }
         }
         CubeView(shown.facelets, move, { progress.value }, Modifier.fillMaxWidth().weight(1f))
         Keys(listOf("Clockwise", "Counter", "Double")) { i -> turns = listOf(1, 3, 2)[i] }

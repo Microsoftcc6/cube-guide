@@ -122,12 +122,14 @@ object Solver {
         return false
     }
 
+    /** Whole-cube turns that put the centers back, or null. */
+    internal fun upright(cube: Cube): List<Move>? = listOf("", "x", "x2", "x'", "z", "z'")
+        .flatMap { a -> listOf("", "y", "y2", "y'").map { Algorithm.parse("$a $it") } }
+        .find { r -> cube.apply(r).facelets.let { f -> (0..5).all { f[it * 9 + 4] == "URFDLB"[it] } } }
+
     /** Moves that solve the cube, or null if it cannot be solved. Includes turning the whole cube upright. */
     fun solve(cube: Cube): List<Move>? {
-        val upright = listOf("", "x", "x2", "x'", "z", "z'")
-            .flatMap { a -> listOf("", "y", "y2", "y'").map { Algorithm.parse("$a $it") } }
-            .find { r -> cube.apply(r).facelets.let { f -> (0..5).all { f[it * 9 + 4] == "URFDLB"[it] } } }
-            ?: return null
+        val upright = upright(cube) ?: return null
         val state = cube.apply(upright)
         if (Validator.problem(state.facelets) != null) return null
         val start = read(state.facelets)

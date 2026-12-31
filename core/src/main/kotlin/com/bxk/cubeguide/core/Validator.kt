@@ -2,7 +2,7 @@ package com.bxk.cubeguide.core
 
 /** Checks that entered colors form a reachable cube (white-top, green-front centers). */
 object Validator {
-    private val pieces: List<List<Int>> = (0 until 54)
+    internal val pieces: List<List<Int>> = (0 until 54)
         .groupBy { stickerAt(it).first }.values.filter { it.size > 1 }.map { group ->
             // Reference sticker first: U/D, otherwise F/B. Corners keep one winding.
             val s = group.sortedBy { listOf(0, 2, 1, 0, 2, 1)[it / 9] }
